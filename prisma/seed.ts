@@ -141,6 +141,7 @@ async function main() {
   await prisma.careNote.deleteMany();
   await prisma.careCall.deleteMany();
   await prisma.careAuditEvent.deleteMany();
+  await prisma.wardRound.deleteMany();
   await prisma.careEncounter.deleteMany();
   await prisma.arrivalRecord.deleteMany();
   await prisma.emailLog.deleteMany();

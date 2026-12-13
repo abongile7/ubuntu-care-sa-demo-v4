@@ -846,10 +846,10 @@ export function CareJourney({ initialSession }: { initialSession: JourneyActor }
                                   pulse: Number(values.pulse),
                                   temperature: Number(values.temperature),
                                   spo2: Number(values.spo2),
-                                  respiratoryRate: 18,
-                                  painScore: 0,
-                                  glucose: "",
-                                  notes: "Fictional connected-care observation"
+                                  respiratoryRate: Number(values.respiratoryRate),
+                                  painScore: Number(values.painScore),
+                                  glucose: values.glucose,
+                                  notes: values.notes
                                 },
                                 "Observations saved."
                               );
@@ -877,6 +877,10 @@ export function CareJourney({ initialSession }: { initialSession: JourneyActor }
                             <Field label="SpO₂ %">
                               <input name="spo2" type="number" required min="1" max="100" />
                             </Field>
+                            <Field label="Respiratory rate (breaths/min)"><input name="respiratoryRate" type="number" required min="1" max="80" /></Field>
+                            <Field label="Pain score (0–10)"><input name="painScore" type="number" required min="0" max="10" /></Field>
+                            <Field label="Glucose (include unit, if measured)"><input name="glucose" maxLength={100} /></Field>
+                            <Field label="Observation notes"><input name="notes" maxLength={2000} /></Field>
                             <button className="cj-button" type="submit">
                               Save observations
                             </button>

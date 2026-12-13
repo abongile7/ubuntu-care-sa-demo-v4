@@ -40,6 +40,7 @@ model User {
   updatedAt    DateTime        @updatedAt
   sessions     Session[]
   emergencyMemberships EmergencyMembership[]
+  wardRounds WardRound[]
   patient      PatientProfile?
 }
 
@@ -193,6 +194,8 @@ model ShiftTask {
 }
 
 model VitalRecord {
+  encounterId     String?
+  encounter       CareEncounter? @relation(fields: [encounterId], references: [id], onDelete: SetNull)
   id              String         @id @default(cuid())
   reference       String         @unique
   patientId       String
@@ -211,6 +214,7 @@ model VitalRecord {
   patient         PatientProfile @relation(fields: [patientId], references: [id], onDelete: Cascade)
 
   @@index([patientId, recordedAt])
+  @@index([encounterId, recordedAt])
 }
 
 model MedicationOrder {
@@ -384,6 +388,9 @@ model CareEncounter {
   eligibilityChecks CareEligibilityCheck[]
   claims            CareClaim[]
   auditEvents       CareAuditEvent[]
+  wardRounds        WardRound[]
+  encounterVitals   VitalRecord[]
+  facilityId        String @default("demo-gp")
 
   @@index([patientId, openedAt])
   @@index([crewUserId, status])
@@ -585,4 +592,22 @@ model LoginAttemptWindow {
   count     Int @default(0)
   expiresAt DateTime
   @@index([expiresAt])
+}
+
+model WardRound {
+  id          String @id @default(cuid())
+  encounterId String
+  doctorId    String
+  day         String
+  status      String @default("PENDING")
+  version     Int @default(0)
+  assignedById String
+  reviewNote  String @default("")
+  reviewedAt  DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  encounter   CareEncounter @relation(fields: [encounterId], references: [id], onDelete: Restrict)
+  doctor      User @relation(fields: [doctorId], references: [id], onDelete: Restrict)
+  @@unique([encounterId, day])
+  @@index([doctorId, day, status])
 }

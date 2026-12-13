@@ -530,6 +530,7 @@ export async function journeyAction(actor: Actor, body: Record<string, unknown>)
         const vital = await tx.vitalRecord.create({
           data: {
             reference: ref("VTL"),
+            encounterId,
             patientId: encounter.patientId,
             recordedBy: actor.name,
             recordedByRole: actor.role,
