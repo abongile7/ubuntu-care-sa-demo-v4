@@ -33,6 +33,9 @@ async function ensureUser(params: {
 }
 
 async function main() {
+  if (process.env.UBUNTUCARE_MODE && process.env.UBUNTUCARE_MODE !== "sandbox") {
+    throw new Error("Demo seed is forbidden outside sandbox mode.");
+  }
   const passwordHash = await bcrypt.hash("Demo123!", 10);
 
   const seededUsers = await Promise.all([
