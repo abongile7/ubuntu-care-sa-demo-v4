@@ -1,10 +1,12 @@
 import bcrypt from "bcryptjs";
+import { randomBytes } from "node:crypto";
+import { sessionDigest } from "@/lib/security";
 import { cookies } from "next/headers";
 import type { User } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { SESSION_COOKIE } from "@/lib/demo-data";
 
-const SESSION_TTL_DAYS = 7;
+const SESSION_TTL_HOURS = 8;
 
 export type AuthSession = {
   token: string;
@@ -13,7 +15,7 @@ export type AuthSession = {
 
 function sessionExpiryDate() {
   const expiresAt = new Date();
-  expiresAt.setDate(expiresAt.getDate() + SESSION_TTL_DAYS);
+  expiresAt.setTime(expiresAt.getTime() + SESSION_TTL_HOURS * 60 * 60 * 1000);
   return expiresAt;
 }
 
@@ -22,18 +24,22 @@ export async function verifyPassword(password: string, passwordHash: string) {
 }
 
 export async function createUserSession(user: AuthSession["user"]) {
-  const token = crypto.randomUUID().replaceAll("-", "") + crypto.randomUUID().replaceAll("-", "");
+  const token = randomBytes(32).toString("hex");
+  const cookieStore = await cookies();
+  const previousToken = cookieStore.get(SESSION_COOKIE)?.value;
+  if (previousToken) {
+    await prisma.session.deleteMany({ where: { token: sessionDigest(previousToken) } });
+  }
   const expiresAt = sessionExpiryDate();
 
   await prisma.session.create({
     data: {
-      token,
+      token: sessionDigest(token),
       userId: user.id,
       expiresAt
     }
   });
 
-  const cookieStore = await cookies();
   cookieStore.set(SESSION_COOKIE, token, {
     httpOnly: true,
     sameSite: "lax",
@@ -54,7 +60,7 @@ export async function getAuthSession(): Promise<AuthSession | null> {
   }
 
   const session = await prisma.session.findUnique({
-    where: { token },
+    where: { token: sessionDigest(token) },
     include: { user: true }
   });
 
@@ -63,12 +69,12 @@ export async function getAuthSession(): Promise<AuthSession | null> {
   }
 
   if (session.expiresAt.getTime() < Date.now()) {
-    await prisma.session.delete({ where: { token } }).catch(() => null);
+    await prisma.session.delete({ where: { token: sessionDigest(token) } }).catch(() => null);
     return null;
   }
 
   return {
-    token: session.token,
+    token,
     user: {
       id: session.user.id,
       name: session.user.name,
@@ -86,7 +92,7 @@ export async function clearAuthSession(token?: string | null) {
 
   if (currentToken) {
     await prisma.session.deleteMany({
-      where: { token: currentToken }
+      where: { token: sessionDigest(currentToken) }
     });
   }
 

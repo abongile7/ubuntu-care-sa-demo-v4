@@ -35,7 +35,8 @@ export async function journeyDashboard(actor: Actor, requestedId?: string | null
     orderBy: { openedAt: "desc" },
     take: 100
   });
-  const selected = requestedId ? encounters.find((item) => item.id === requestedId) : encounters[0];
+  const selected = requestedId ? encounters.find((item) => item.id === requestedId) ?? await prisma.careEncounter.findFirst({where:{AND:[{id:requestedId},encounterWhere(actor)]},include:{patient:true}}) : encounters[0];
+  if (selected && !encounters.some(item => item.id === selected.id)) encounters.unshift(selected);
   if (requestedId && !selected) throw new CareError(404, "Encounter not found.");
   const hospital = ["admin", "doctor", "nurse"].includes(actor.role);
   const finance = ["admin", "billing"].includes(actor.role);
@@ -530,6 +531,7 @@ export async function journeyAction(actor: Actor, body: Record<string, unknown>)
         const vital = await tx.vitalRecord.create({
           data: {
             reference: ref("VTL"),
+            encounterId,
             patientId: encounter.patientId,
             recordedBy: actor.name,
             recordedByRole: actor.role,

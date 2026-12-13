@@ -80,3 +80,8 @@ No live Home Affairs, phone-provider, medical-aid, clearinghouse or payment cred
 Clinical/admissions/billing staff share one demonstration facility; clinician assignment, facility tenancy, production account enrolment, comprehensive legacy audit coverage, authentication abuse controls, diagnostic imaging, tariff/ICD catalogue validation, backups and recovery need further work. Staff portraits and provider links in the older workspace are sample content.
 
 The dependency audit still has transitive findings in Prisma/config/deepmerge-ts, Next/PostCSS and esbuild. Compatible fixes were applied in the preceding review; remaining major-version or override changes need separate compatibility work. Do not interpret passing functional tests as a security audit or clinical approval.
+
+
+## Production release control
+
+See [Production readiness and release blockers](docs/PRODUCTION-READINESS.md). The hardening changes apply to the fictional sandbox; live mode remains blocked. Existing sessions must sign in again after session storage is upgraded. Set the exact public origin for a deployed sandbox. Do not seed or enter real patient data.

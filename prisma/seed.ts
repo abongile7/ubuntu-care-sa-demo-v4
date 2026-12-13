@@ -33,6 +33,9 @@ async function ensureUser(params: {
 }
 
 async function main() {
+  if (process.env.UBUNTUCARE_MODE && process.env.UBUNTUCARE_MODE !== "sandbox") {
+    throw new Error("Demo seed is forbidden outside sandbox mode.");
+  }
   const passwordHash = await bcrypt.hash("Demo123!", 10);
 
   const seededUsers = await Promise.all([
@@ -117,6 +120,26 @@ async function main() {
     })
   ]);
 
+  await prisma.practiceEvent.deleteMany();
+  await prisma.practiceVisit.deleteMany();
+  await prisma.familyBookingGrant.deleteMany();
+  await prisma.practiceMembership.deleteMany();
+  await prisma.practice.upsert({where:{id:"demo-gp-practice"},update:{name:"Ubuntu Family Practice (fictional)"},create:{id:"demo-gp-practice",name:"Ubuntu Family Practice (fictional)"}});
+  for(const user of seededUsers.filter(u=>["doctor","nurse","admin"].includes(u.role))){
+    await prisma.practiceMembership.create({data:{practiceId:"demo-gp-practice",userId:user.id}});
+  }
+  await prisma.emergencyEvent.deleteMany();
+  await prisma.emergencyCase.deleteMany();
+  await prisma.emergencyMembership.deleteMany();
+  await prisma.loginAttemptWindow.deleteMany();
+  for (const [id, name] of [["demo-gp", "Demo Gauteng Hospital"], ["demo-ec", "Demo Eastern Cape Hospital"]]) {
+    await prisma.emergencyFacility.upsert({ where: { id }, update: { name }, create: { id, name } });
+  }
+  for (const user of seededUsers.filter(u => [Role.admin, Role.doctor, Role.nurse, Role.paramedic].some(r => r === u.role))) {
+    await prisma.emergencyMembership.create({ data: {
+      userId: user.id, facilityId: user.email === "paramedic2@ubuntucare.demo" ? "demo-ec" : "demo-gp"
+    } });
+  }
   await prisma.session.deleteMany();
   await prisma.careClaimLine.deleteMany();
   await prisma.careClaim.deleteMany();
@@ -126,6 +149,7 @@ async function main() {
   await prisma.careNote.deleteMany();
   await prisma.careCall.deleteMany();
   await prisma.careAuditEvent.deleteMany();
+  await prisma.wardRound.deleteMany();
   await prisma.careEncounter.deleteMany();
   await prisma.arrivalRecord.deleteMany();
   await prisma.emailLog.deleteMany();
