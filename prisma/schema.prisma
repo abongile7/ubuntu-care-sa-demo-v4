@@ -41,6 +41,11 @@ model User {
   sessions     Session[]
   emergencyMemberships EmergencyMembership[]
   wardRounds WardRound[]
+  practiceMemberships PracticeMembership[]
+  practiceVisits PracticeVisit[] @relation("VisitPatient")
+  practiceDoctorVisits PracticeVisit[] @relation("VisitDoctor")
+  bookingGrants FamilyBookingGrant[] @relation("GrantPatient")
+  receivedBookingGrants FamilyBookingGrant[] @relation("GrantDelegate")
   patient      PatientProfile?
 }
 
@@ -610,4 +615,61 @@ model WardRound {
   doctor      User @relation(fields: [doctorId], references: [id], onDelete: Restrict)
   @@unique([encounterId, day])
   @@index([doctorId, day, status])
+}
+
+model Practice {
+  id String @id
+  name String
+  memberships PracticeMembership[]
+  visits PracticeVisit[]
+}
+model PracticeMembership {
+  practiceId String
+  userId String
+  practice Practice @relation(fields:[practiceId],references:[id],onDelete:Restrict)
+  user User @relation(fields:[userId],references:[id],onDelete:Restrict)
+  @@id([practiceId,userId])
+  @@index([userId])
+}
+model FamilyBookingGrant {
+  patientId String
+  delegateId String
+  active Boolean @default(true)
+  updatedAt DateTime @updatedAt
+  patient User @relation("GrantPatient",fields:[patientId],references:[id],onDelete:Restrict)
+  delegate User @relation("GrantDelegate",fields:[delegateId],references:[id],onDelete:Restrict)
+  @@id([patientId,delegateId])
+  @@index([delegateId,active])
+}
+model PracticeVisit {
+  id String @id @default(cuid())
+  practiceId String
+  patientId String
+  doctorId String
+  bookedById String
+  scheduledAt DateTime
+  funding String
+  status String @default("BOOKED")
+  version Int @default(0)
+  clinicalNote String @default("")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  practice Practice @relation(fields:[practiceId],references:[id],onDelete:Restrict)
+  patient User @relation("VisitPatient",fields:[patientId],references:[id],onDelete:Restrict)
+  doctor User @relation("VisitDoctor",fields:[doctorId],references:[id],onDelete:Restrict)
+  events PracticeEvent[]
+  @@index([practiceId,scheduledAt])
+  @@index([doctorId,scheduledAt])
+  @@index([patientId,scheduledAt])
+  @@unique([doctorId,scheduledAt])
+}
+model PracticeEvent {
+  id String @id @default(cuid())
+  visitId String
+  actorId String
+  action String
+  version Int
+  createdAt DateTime @default(now())
+  visit PracticeVisit @relation(fields:[visitId],references:[id],onDelete:Restrict)
+  @@unique([visitId,version])
 }

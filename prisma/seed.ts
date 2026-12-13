@@ -120,6 +120,14 @@ async function main() {
     })
   ]);
 
+  await prisma.practiceEvent.deleteMany();
+  await prisma.practiceVisit.deleteMany();
+  await prisma.familyBookingGrant.deleteMany();
+  await prisma.practiceMembership.deleteMany();
+  await prisma.practice.upsert({where:{id:"demo-gp-practice"},update:{name:"Ubuntu Family Practice (fictional)"},create:{id:"demo-gp-practice",name:"Ubuntu Family Practice (fictional)"}});
+  for(const user of seededUsers.filter(u=>["doctor","nurse","admin"].includes(u.role))){
+    await prisma.practiceMembership.create({data:{practiceId:"demo-gp-practice",userId:user.id}});
+  }
   await prisma.emergencyEvent.deleteMany();
   await prisma.emergencyCase.deleteMany();
   await prisma.emergencyMembership.deleteMany();
