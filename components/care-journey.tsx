@@ -115,7 +115,8 @@ export function CareJourney({ initialSession }: { initialSession: JourneyActor }
     }
   }
   useEffect(() => {
-    void load();
+    const requested = new URLSearchParams(window.location.search).get("encounterId");
+    void load(requested ?? selected.current);
     return () => {
       sequence.current += 1;
       request.current?.abort();
