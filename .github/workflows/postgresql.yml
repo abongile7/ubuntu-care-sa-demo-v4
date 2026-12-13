@@ -1,0 +1,43 @@
+name: Validate PostgreSQL sandbox
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: ubuntu
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_DB: ubuntu_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ubuntu -d ubuntu_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      DATABASE_URL: postgresql://ubuntu:ci-only-password@localhost:5432/ubuntu_ci
+      UBUNTUCARE_MODE: sandbox
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: node scripts/prepare-postgres-schema.mjs
+      - run: npx prisma validate --schema prisma/postgresql.prisma
+      - run: npx prisma generate --schema prisma/postgresql.prisma
+      - run: npx prisma migrate diff --from-empty --to-schema-datamodel prisma/postgresql.prisma --script > /tmp/ubuntu-baseline.sql
+      - run: npx prisma db execute --schema prisma/postgresql.prisma --file /tmp/ubuntu-baseline.sql
+      - run: npm run db:seed
+      - run: npx tsx scripts/postgres-smoke.ts
+      - run: npm run typecheck

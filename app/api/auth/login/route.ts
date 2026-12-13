@@ -1,9 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { createUserSession, verifyPassword } from "@/lib/auth";
-import { LoginThrottle, sessionDigest } from "@/lib/security";
-
-const throttle = new LoginThrottle();
+import { allowLogin } from "@/lib/db-login-throttle";
 // A syntactically valid bcrypt hash at the same work factor as seeded accounts.
 const DUMMY_HASH = "$2b$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy";
 const invalid = () => NextResponse.json({ ok: false, message: "Invalid login credentials." }, { status: 401 });
@@ -30,8 +28,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: false, message: "Valid email and password are required." }, { status: 400 });
   }
   const email = rawEmail.trim().toLowerCase();
-  const key = sessionDigest(email);
-  if (!throttle.attempt(key)) {
+  if (!await allowLogin(email)) {
     return NextResponse.json({ ok: false, message: "Too many attempts. Try again later." },
       { status: 429, headers: { "Retry-After": "900" } });
   }
@@ -42,6 +39,5 @@ export async function POST(request: Request) {
     id: user.id, name: user.name, email: user.email, role: user.role,
     unit: user.unit, organization: user.organization
   });
-  throttle.clear(key);
   return NextResponse.json({ ok: true });
 }

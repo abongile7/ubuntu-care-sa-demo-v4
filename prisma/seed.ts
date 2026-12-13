@@ -120,6 +120,18 @@ async function main() {
     })
   ]);
 
+  await prisma.emergencyEvent.deleteMany();
+  await prisma.emergencyCase.deleteMany();
+  await prisma.emergencyMembership.deleteMany();
+  await prisma.loginAttemptWindow.deleteMany();
+  for (const [id, name] of [["demo-gp", "Demo Gauteng Hospital"], ["demo-ec", "Demo Eastern Cape Hospital"]]) {
+    await prisma.emergencyFacility.upsert({ where: { id }, update: { name }, create: { id, name } });
+  }
+  for (const user of seededUsers.filter(u => [Role.admin, Role.doctor, Role.nurse, Role.paramedic].some(r => r === u.role))) {
+    await prisma.emergencyMembership.create({ data: {
+      userId: user.id, facilityId: user.email === "paramedic2@ubuntucare.demo" ? "demo-ec" : "demo-gp"
+    } });
+  }
   await prisma.session.deleteMany();
   await prisma.careClaimLine.deleteMany();
   await prisma.careClaim.deleteMany();

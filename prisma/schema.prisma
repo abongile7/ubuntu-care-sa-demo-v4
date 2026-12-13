@@ -39,6 +39,7 @@ model User {
   createdAt    DateTime        @default(now())
   updatedAt    DateTime        @updatedAt
   sessions     Session[]
+  emergencyMemberships EmergencyMembership[]
   patient      PatientProfile?
 }
 
@@ -527,4 +528,61 @@ model CareAuditEvent {
   encounter   CareEncounter? @relation(fields: [encounterId], references: [id], onDelete: Cascade)
 
   @@index([encounterId, createdAt])
+}
+
+model EmergencyFacility {
+  id          String @id
+  name        String
+  memberships EmergencyMembership[]
+  cases       EmergencyCase[]
+}
+
+model EmergencyMembership {
+  userId     String
+  facilityId String
+  facility   EmergencyFacility @relation(fields: [facilityId], references: [id], onDelete: Restrict)
+  user       User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@id([userId, facilityId])
+  @@index([facilityId])
+}
+
+model EmergencyCase {
+  id             String @id @default(cuid())
+  reference      String @unique
+  facilityId     String
+  facility       EmergencyFacility @relation(fields: [facilityId], references: [id], onDelete: Restrict)
+  crewUserId     String?
+  scenario       String
+  stage          String
+  identity       String @default("temporary")
+  outcome        String?
+  basis          String @default("")
+  lookupActorId  String?
+  shared         Boolean @default(false)
+  alertStatus    String @default("none")
+  version        Int @default(0)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  events         EmergencyEvent[]
+  @@index([facilityId, updatedAt])
+  @@index([crewUserId, updatedAt])
+}
+
+model EmergencyEvent {
+  id        String @id @default(cuid())
+  caseId    String
+  encounter EmergencyCase @relation(fields: [caseId], references: [id], onDelete: Restrict)
+  actorId   String
+  actorRole Role
+  action    String
+  version   Int
+  createdAt DateTime @default(now())
+  @@unique([caseId, version])
+}
+
+model LoginAttemptWindow {
+  key       String @id
+  count     Int @default(0)
+  expiresAt DateTime
+  @@index([expiresAt])
 }

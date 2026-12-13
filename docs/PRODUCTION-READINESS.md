@@ -47,3 +47,18 @@ not a claim of compliance. Do not put real patient data into this system.
 Use the GitHub Actions checks on the exact proposed commit; require a clean result.
 Keep production activation blocked until the above evidence is independently accepted.
 Do not present this release to hospitals as accredited, clinically validated, or live.
+
+## Next implementation increment
+- Emergency intake now uses database-backed temporary cases, facility memberships,
+  assigned crew visibility, optimistic version checks and transactionally recorded
+  events. Only a distinct reviewer can confirm a mock identity candidate.
+- The new emergency API is scoped; legacy care and portal APIs are not yet tenant isolated.
+- Existing SQLite sandbox operators must back up, run npm run db:push, and provision
+  emergency memberships before use. Do not run db:seed to upgrade an existing database:
+  it deletes demonstration records. The seed provisions memberships only for disposable fixtures.
+- Login rate limiting now persists in the database per fixed time window. Global/IP
+  throttling at the trusted edge, expiry cleanup, MFA and monitoring remain necessary.
+- PostgreSQL CI generates a schema and applies a fresh baseline to a disposable
+  PostgreSQL service. This is not an existing-data migration or managed deployment.
+  No real patient data may be imported. The PostgreSQL build and recovery process
+  must be verified separately before any approved clinical pilot.
